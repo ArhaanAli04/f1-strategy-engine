@@ -193,6 +193,24 @@ def _fetch_current_season_rounds() -> tuple[pd.DataFrame, pd.DataFrame]:
     )
 
 
+def _append_current_season(base: pd.DataFrame, current: pd.DataFrame) -> pd.DataFrame:
+    """Stack the current season's rows under the base corpus, keeping the base dtypes.
+
+    A column that is empty or all-None is dtype object, and pandas 3 lets it turn the
+    whole stacked column into object (pandas 2 ignored it, with a FutureWarning). With
+    zero current-season laps every column went object, and pit_predictor's cumsum over
+    lap_time_seconds raised TypeError. Dropping those columns first is what pandas 2
+    did: concat fills them with NaN for the current rows, and the base dtype stands.
+
+    Args:
+        base: Base corpus frame (laps or stints).
+        current: Current-season frame with the same columns, possibly with no rows.
+    Returns:
+        New frame with base's rows, then current's.
+    """
+    return pd.concat([base, current.dropna(axis="columns", how="all")], ignore_index=True)
+
+
 def _promote_and_record(
     client: Any,
     bucket: str,
@@ -242,8 +260,8 @@ def retrain() -> dict[str, dict[str, object]]:
     current_laps, current_stints = _fetch_current_season_rounds()
     logger.info("Fetched %d lap row(s) for season %d", len(current_laps), CURRENT_SEASON)
 
-    raw_laps = pd.concat([base_laps, current_laps], ignore_index=True)
-    stints = pd.concat([base_stints, current_stints], ignore_index=True)
+    raw_laps = _append_current_season(base_laps, current_laps)
+    stints = _append_current_season(base_stints, current_stints)
     train_seasons = set(range(TRAIN_SEASON_START, TRAIN_SEASON_END + 1)) | {CURRENT_SEASON}
 
     laps = raw_laps[raw_laps["is_valid"]].drop(columns=["is_valid"]).copy()
