@@ -20,20 +20,30 @@ dependencies = [
     "asyncpg>=0.29.0",
     "celery[redis]>=5.4.0",
     "redis>=5.0.0",
-    "xgboost>=2.0.0",
+    # <3.5: 3.5.0 (2026-12-21) fails mypy --strict (XGBRegressor not re-exported),
+    # and the weekly retrain would pickle models with a version the app has never
+    # loaded. Last green CI: 3.4.1; the Python 3.11 images get 3.2.0.
+    "xgboost>=2.0.0,<3.5",
     "lightgbm>=4.3.0",
-    "scikit-learn>=1.4.0",
+    # <1.10: needs Python 3.12, so the 3.11 images stay on 1.9.x while the retrain
+    # runner (3.12) would pickle models with 1.10. Last green CI: 1.9.1.
+    "scikit-learn>=1.4.0,<1.10",
     "numpy>=1.26.0",
     "scipy>=1.13.0",
     "numba>=0.59.0",
-    "fastf1>=3.3.0",
+    # <3.9: 3.9 removed fastf1.internals.f1auth, which ingest_live_session.py
+    # imports. Also keeps pandas on 2.x. Last green CI: 3.8.3. Lifting this needs
+    # that import ported to f1account; 3.9 is what signs in for 2026 archive data.
+    "fastf1>=3.3.0,<3.9",
     "httpx>=0.27.0",
     "websockets>=12.0",
     "apscheduler>=3.10.4",
     "prometheus-fastapi-instrumentator>=8.0.2",
     "sentry-sdk[fastapi]>=2.0.0",
     "shap>=0.45.0",
-    "umap-learn>=0.5.6",
+    # <0.6: 0.6 (2026-11-10) fails mypy --strict in driver_style.py and
+    # warm_numba_cache.py. Last green CI: 0.5.12.
+    "umap-learn>=0.5.6,<0.6",
     "joblib>=1.4.0",
     "python-jose[cryptography]>=3.3.0",
     "bcrypt>=4.0.0",
